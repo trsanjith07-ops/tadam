@@ -1,5 +1,5 @@
 """Creates and fills the database once: python -m backend.setup. A second start changes nothing."""
-import hashlib
+import os
 import sys
 import time as clock_time
 from datetime import datetime, time, timedelta
@@ -12,9 +12,13 @@ from worker.runner import build_steps
 
 from . import settings
 from .clock import INDIA
-from .services.simulator import parcels_for
+from .services import passwords, stations
+from .services.history import services_on, write_history
+from .services.simulator import BOOKING_COLUMNS, PARCEL_COLUMNS, SCAN_COLUMNS, copy, parcels_for
 
 SCHEMA = settings.ROOT / "backend" / "schema"
+PEOPLE = [("Meera Nair", "meera@tadam.example", "operations"), ("Arun Prakash", "arun@tadam.example", "engineer"),
+          ("Farah Khan", "farah@tadam.example", "admin")]
 MODELS = settings.ROOT / "worker" / "models"
 
 
@@ -28,51 +32,45 @@ def create_logins() -> None:
             conn.execute(sql.SQL("CREATE DATABASE {} ENCODING 'UTF8' TEMPLATE template0").format(sql.Identifier(settings.DB_NAME)))
 
 
-def copy(conn, table: str, columns: str, rows: list[tuple]) -> None:
-    with conn.cursor().copy(f"COPY {table} ({columns}) FROM STDIN") as out:
-        for row in rows:
-            out.write_row(row)
-
-
 def fill(conn) -> int:
-    conn.execute((SCHEMA / "01_schema.sql").read_text(encoding="utf-8"))
-    conn.execute((SCHEMA / "02_roles.sql").read_text(encoding="utf-8"))
-    conn.execute((SCHEMA / "03_seed.sql").read_text(encoding="utf-8"))
+    for name in ("01_schema.sql", "01b_additions.sql", "02_roles.sql", "03_seed.sql"):
+        conn.execute((SCHEMA / name).read_text(encoding="utf-8"))
     last = settings.COMPANY_START
     first = last - timedelta(days=settings.SEED_DAYS - 1)
     evening = datetime.combine(last, time(22), INDIA)
     conn.execute("INSERT INTO app.company_clock (business_date, company_time) VALUES (%s,%s)", (last, evening))
 
-    stations = conn.execute("SELECT * FROM ops.stations WHERE kind='station' ORDER BY station_code").fetchall()
+    station_rows = conn.execute("SELECT * FROM ops.stations WHERE kind='station' ORDER BY station_code").fetchall()
     services = {r["service_code"]: r for r in conn.execute("SELECT * FROM ops.services")}
-    promises = {(r["station_code"], r["service_code"]): r["promised_time"] for r in conn.execute("SELECT * FROM ops.delivery_promises")}
-    sort_for = {"South": "SCS", "West": "SNG", "North": "SNG"}
+    promises, sort_for = stations.promises(conn), stations.sort_centres(conn)
 
     parcels, bookings, scans, next_no = [], [], [], 1
     for n in range(-3, settings.SEED_DAYS):
-        p, b, s = parcels_for(first + timedelta(days=n), next_no, stations, services, promises, sort_for)
+        day = first + timedelta(days=n)
+        p, b, s = parcels_for(day, next_no, station_rows, services_on(services, day), promises, sort_for)
         next_no += len(p)
         if n < 0:  # booked before the first day: keep only parcels promised from the first day on
             keep = {r[0] for r in p if r[7] >= first}
             p, b, s = [r for r in p if r[0] in keep], [r for r in b if r[0] in keep], [r for r in s if r[0] in keep]
         parcels += p; bookings += b; scans += s
 
-    copy(conn, "ops.parcels", "tracking_no,service_code,origin_station,dest_station,weight_g,price_paise,booked_at,promise_date,status,source", parcels)
-    copy(conn, "app.bookings", "tracking_no,booking_ref,request_key,sender_name,sender_phone,sender_address,receiver_name,receiver_phone,receiver_address,contents,note", bookings)
     done = sorted((s for s in scans if s[3] <= evening), key=lambda s: s[4])
-    cols = "tracking_no,station_code,event_type,event_at,received_at,batch_id"
-    copy(conn, "ops.scans", cols + ",recorded_by", [(*s, f"scanner {s[1]}") for s in done])
-    copy(conn, "app.planned_scans", cols, [s for s in scans if s[3] > evening])
-    conn.execute("""UPDATE ops.parcels p SET status = CASE l.event_type WHEN 'DELIVERED' THEN 'delivered'
-                      WHEN 'OUT_FOR_DELIVERY' THEN 'out_for_delivery' ELSE 'in_transit' END
-                    FROM (SELECT DISTINCT ON (tracking_no) tracking_no, event_type FROM ops.scans
-                          ORDER BY tracking_no, event_at DESC) l WHERE l.tracking_no = p.tracking_no""")
+    newest: dict[str, tuple] = {}
+    for s in done:
+        if s[0] not in newest or s[3] > newest[s[0]][3]:
+            newest[s[0]] = s
+    status = {tn: {"DELIVERED": "delivered", "OUT_FOR_DELIVERY": "out_for_delivery"}.get(s[2], "in_transit") for tn, s in newest.items()}
+    copy(conn, "ops.parcels", PARCEL_COLUMNS, [(*p[:8], status[p[0]], p[9]) for p in parcels])
+    copy(conn, "app.bookings", BOOKING_COLUMNS, bookings)
+    copy(conn, "ops.scans", SCAN_COLUMNS + ",recorded_by", [(*s, f"scanner {s[1]}") for s in done])
+    copy(conn, "app.planned_scans", SCAN_COLUMNS, [s for s in scans if s[3] > evening])
 
-    deployed = datetime.combine(first - timedelta(days=14), time(11), INDIA)
-    for path in sorted(MODELS.glob("*.sql")):
-        text = path.read_text(encoding="utf-8").strip()
-        conn.execute("INSERT INTO pipeline.step_versions VALUES (%s,1,%s,%s,'First version','Arun Prakash',%s)",
-                     (path.stem.split("_", 1)[1], text, hashlib.sha256(text.encode()).hexdigest(), deployed))
+    write_history(conn, {p.stem.split("_", 1)[1]: p.read_text(encoding="utf-8").strip() for p in sorted(MODELS.glob("*.sql"))})
+    for name, email, role in PEOPLE:
+        password = os.environ[f"STAFF_PASSWORD_{name.split()[0].upper()}"]
+        conn.execute("INSERT INTO app.users (email,full_name,role,password_hash) VALUES (%s,%s,%s,%s)", (email, name, role, passwords.make(password)))
+    conn.execute("INSERT INTO app.step_drafts (step,title,sql_text,author,updated_at) VALUES ('parcel_promises','Simplify the promise lookup',%s,'Arun Prakash',%s)",
+                 ((SCHEMA / "draft_parcel_promises.sql").read_text(encoding="utf-8").strip(), datetime(2027, 1, 3, 22, 18, tzinfo=INDIA)))
     run_id = conn.execute("INSERT INTO pipeline.runs (business_date,trigger,status,requested_by,requested_at) "
                           "VALUES (%s,'setup','queued','setup',%s) RETURNING run_id",
                           (last, evening + timedelta(minutes=2))).fetchone()["run_id"]

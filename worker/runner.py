@@ -45,7 +45,7 @@ def build_steps(run_id: int, conninfo: dict) -> bool:
                     work.execute(pgsql.SQL("CREATE INDEX ON {} (tracking_no)").format(table))
                 work.execute(pgsql.SQL("ANALYZE {}").format(table))
                 text = f"Built pipeline.{step} from version {version}: {rows} rows."
-            except psycopg.Error as e:
+            except (psycopg.Error, ValueError) as e:
                 ok, status, text = False, "failed", str(e)
             notes.execute(f"UPDATE pipeline.step_runs SET status=%s, rows_out=%s, log_text=%s, duration_ms=%s, "
                           f"finished_at={now} WHERE run_id=%s AND step=%s",

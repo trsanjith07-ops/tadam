@@ -49,8 +49,13 @@ def plan_scans(rng: Random, tn: str, service: str, origin: str, dest: str, sort:
 
 
 def parcels_for(booked: date, first_no: int, stations: list[dict], services: dict[str, dict],
-                promises: dict[tuple[str, str], time], sort_for: dict[str, str]):
-    """All parcels booked on one date. Returns (parcels, bookings, scans) as rows for COPY."""
+                promises: dict[tuple[str, str], time], sort_for: dict[str, str], now_called: dict[str, str] | None = None):
+    """All parcels booked on one date. Returns (parcels, bookings, scans) as rows for COPY.
+
+    `stations` are always the stations of the first day, so a merge does not change which parcels exist.
+    `now_called` gives the code that a closed station's parcels use today.
+    """
+    called = now_called or {}
     rng = Random(f"tadam-{booked}")
     parcels, bookings, scans = [], [], []
     no = first_no
@@ -65,15 +70,36 @@ def parcels_for(booked: date, first_no: int, stations: list[dict], services: dic
         price = price_parts(svc["base_paise"], svc["per_500g_paise"], weight,
                             zone_paise(origin["city"], origin["region"], dest["city"], dest["region"]))["total_paise"]
         promise = booked + timedelta(days=svc["days"])
+        start, end = (called.get(s["station_code"], s["station_code"]) for s in (origin, dest))
         tn = f"TDM{no:09d}"
         no += 1
         when = at(booked, time(8)) + timedelta(minutes=rng.randint(0, 520))
-        parcels.append((tn, code, origin["station_code"], dest["station_code"], weight, price, when, promise,
+        parcels.append((tn, code, start, end, weight, price, when, promise,
                         "booked", "generated"))
         people = [(f"{rng.choice(FIRST)} {rng.choice(LAST)}", f"90000{rng.randint(0, 99999):05d}", s["address"])
                   for s in (origin, dest)]
         bookings.append((tn, new_reference(rng), f"generated-{tn}", *people[0], *people[1],
                          rng.choice(CONTENTS), None))
-        scans += plan_scans(rng, tn, code, origin["station_code"], dest["station_code"], sort_for[dest["region"]],
-                            booked, promise, promises[(dest["station_code"], code)])
+        scans += plan_scans(rng, tn, code, start, end, sort_for[dest["region"]], booked, promise, promises[(end, code)])
     return parcels, bookings, scans
+
+
+def rows_as_text(rows: list[tuple]) -> str:
+    """Rows in PostgreSQL's COPY text format. Building one text is much faster than writing row by row."""
+    def cell(v) -> str:
+        if v is None:
+            return "\\N"
+        return str(v).replace("\\", "\\\\").replace("\t", "\\t").replace("\n", "\\n")
+    return "".join("\t".join(map(cell, row)) + "\n" for row in rows)
+
+
+def copy(conn, table: str, columns: str, rows: list[tuple]) -> None:
+    with conn.cursor().copy(f"COPY {table} ({columns}) FROM STDIN") as out:
+        for i in range(0, len(rows), 20_000):
+            out.write(rows_as_text(rows[i:i + 20_000]))
+
+
+PARCEL_COLUMNS = "tracking_no,service_code,origin_station,dest_station,weight_g,price_paise,booked_at,promise_date,status,source"
+BOOKING_COLUMNS = ("tracking_no,booking_ref,request_key,sender_name,sender_phone,sender_address,"
+                   "receiver_name,receiver_phone,receiver_address,contents,note")
+SCAN_COLUMNS = "tracking_no,station_code,event_type,event_at,received_at,batch_id"

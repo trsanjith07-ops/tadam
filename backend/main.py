@@ -9,14 +9,14 @@ from fastapi.staticfiles import StaticFiles
 
 from . import errors, security, settings
 from .api import public, track
-from .db import pool
+from . import db
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    pool.open()
+    db.start()
     yield
-    pool.close()
+    db.stop()
 
 
 # FastAPI's documentation page loads scripts from a CDN, so it stays off until we serve those files ourselves (stage 3).
