@@ -16,7 +16,7 @@ Where the build differs from TADAM_WEBSITE.md, or fills a gap in it.
 | Drawings | Cardboard and sun colours are added inside illustrations only | They match the photos. The interface uses only the listed colours. |
 | Phone digits | 5 wrong tries lock for 5 minutes, for the address and for the parcel | Section 9 gives the number of tries, not the time. |
 | API documentation page | `/api/docs` shows Swagger UI from our own files | FastAPI's page loads scripts from a CDN, and the plan allows none. |
-| Commits | Each stage is saved as a Git tag (`stage-1` to `stage-6`) on a file snapshot, not as a commit | Git has no name and email on this computer, and the plan says to use the configured one. The tags become normal commits as soon as it is set. |
+| Commits | One commit for each stage, tagged `stage-1` to `stage-6`, made at the end | Git had no name on this computer during the build, so each stage was first saved as a snapshot. |
 | Extra table `ops.station_merges` | Closed station, new station, time | `station_code_map` keeps only the first old code (7.5). Without this table nobody could know where the second station went, for example for "Now part of ...". |
 | Extra index and sequences | `one_open_run`, `ops.change_no`, `ops.website_tracking_no` | The database itself allows only one open run, and numbers stay unique when two people save at once. |
 | Later days | The simulator always starts from the 12 first stations and then uses the code that is valid today | So a merge does not change which parcels exist, and results before and after can be compared. |
