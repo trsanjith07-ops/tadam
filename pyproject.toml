@@ -1,0 +1,16 @@
+[project]
+name = "tadam"
+version = "0.1.0"
+description = "Tadam parcel company: website, staff area and data pipeline (demo company, synthetic data)"
+requires-python = "==3.12.*"
+dependencies = ["fastapi", "pydantic", "psycopg[binary,pool]", "argon2-cffi", "uvicorn"]
+
+[dependency-groups]
+dev = ["pytest", "httpx", "fonttools[woff]"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

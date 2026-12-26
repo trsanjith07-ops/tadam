@@ -1,0 +1,61 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-forest: #0b3b34; --color-forest-deep: #072a25;
+  --color-trail: #c81e63; --color-trail-dark: #a3164f; --color-trail-light: #ff9cc0; --color-trail-tint: #fbe9f0;
+  --color-ink: #14211e; --color-muted: #52625d; --color-mist: #f3f6f4; --color-line: #d5deda;
+  --color-ok: #0f7a4b; --color-ok-tint: #e6f4ec; --color-late: #9a5200; --color-late-tint: #fdf0dc;
+  --color-bad: #b3261e; --color-bad-tint: #fcebe9;
+  --font-sans: 'Anek Latin Variable', 'Anek Tamil', system-ui, sans-serif;
+  --font-mono: 'Spline Sans Mono Variable', ui-monospace, monospace;
+  --radius-field: 4px; --radius-panel: 8px;
+}
+
+@layer base {
+  html { scroll-padding-top: 88px; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-white font-sans text-[17px] leading-[1.6] text-ink antialiased; overflow-x: clip; }
+  h1, h2, h3 { @apply text-balance; }
+  button, summary, [role='tab'] { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-trail); outline-offset: 2px; border-radius: 2px; }
+  header nav button:focus-visible { outline-offset: -4px; }
+  .on-dark :focus-visible, .on-dark:focus-visible { outline-color: var(--color-trail-light); }
+  dialog { max-width: none; max-height: none; color: inherit; }
+  summary::-webkit-details-marker { display: none; }
+}
+
+@layer components {
+  .wrap { margin-inline: auto; width: 100%; max-width: 1248px; padding-inline: 16px; }
+  @media (min-width: 768px) { .wrap { padding-inline: 24px; } }
+  .section { padding-block: 56px; }
+  @media (min-width: 768px) { .section { padding-block: 96px; } }
+
+  .t-hero { @apply text-[38px] leading-[1.1] font-light tracking-[-0.015em] md:text-[64px] md:leading-[1.05]; }
+  .t-page { @apply text-[34px] leading-[1.12] font-light tracking-[-0.01em] md:text-[48px]; }
+  .t-section { @apply text-[28px] leading-[1.18] font-normal tracking-[-0.005em] md:text-[36px]; }
+  .t-small { @apply text-[22px] leading-[1.3] font-medium; }
+
+  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-field bg-trail px-6 text-[17px] font-semibold text-white transition-colors duration-[120ms] hover:bg-trail-dark active:bg-trail-dark disabled:opacity-60; }
+  .btn-quiet { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-field border border-line bg-white px-4 text-base font-medium text-ink transition-colors duration-[120ms] hover:border-ink; }
+  .link { @apply font-medium text-trail underline decoration-1 underline-offset-4 hover:text-trail-dark hover:decoration-2; }
+
+  .field { @apply block min-h-12 w-full rounded-field border border-[#7b8a85] bg-white px-3 text-[17px] text-ink placeholder:text-muted; }
+  .field:focus-visible { outline-offset: 0; border-color: var(--color-trail); outline-width: 2px; border-radius: 4px; }
+  .field[aria-invalid='true'] { border-color: var(--color-bad); }
+  select.field { appearance: none; padding-right: 36px; background: #fff url("/chevron.svg") no-repeat right 12px center / 16px; }
+  .skeleton { @apply rounded-field bg-[#e6ebe8]; }
+}
+
+/* Side panel and phone menu: native dialogs, so focus stays inside and Escape closes them. */
+.panel { position: fixed; inset: 0 0 0 auto; height: 100dvh; width: min(440px, 100vw); translate: 100% 0; transition: translate 220ms ease-out, display 220ms allow-discrete, overlay 220ms allow-discrete; }
+.panel[open] { translate: 0 0; }
+@starting-style { .panel[open] { translate: 100% 0; } }
+.panel::backdrop { background: rgb(7 42 37 / 0.45); }
+.menu-in { animation: menu-in 160ms ease-out; }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-6px); } }
+.pulse { animation: pulse 2.8s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { transform: scale(1); opacity: 0.35; } 50% { transform: scale(1.7); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media print { .no-print { display: none !important; } }

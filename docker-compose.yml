@@ -1,0 +1,20 @@
+name: tadam
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env first}
+    ports: ["127.0.0.1:5440:5432"]
+    volumes: ["data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      retries: 30
+  web:
+    build: .
+    env_file: .env
+    environment: { DB_HOST: db, DB_PORT: "5432", SITE_BIND: 0.0.0.0 }
+    ports: ["127.0.0.1:8030:8030"]
+    depends_on: { db: { condition: service_healthy } }
+volumes:
+  data:
