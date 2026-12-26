@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDown } from 'lucide-react'
+import { startTransition, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { MomentArt, ServiceArt, type Moment } from '../../components/art'
 import { ArticleText } from '../../components/HelpPanel'
@@ -25,11 +26,10 @@ const moments: { kind: Moment; title: string; text: string; drop: string }[] = [
   { kind: 'door', title: 'Delivered', text: 'The last scan happens at the door, and you see the time.', drop: 'lg:pt-14' },
 ]
 
+/** The first screen is drawn first. The rest follows a moment later, in small pieces, so a slow phone reacts at once. */
 export function Home() {
-  const company = useQuery({ queryKey: ['company'], queryFn: api.company })
-  const services = useQuery({ queryKey: ['services'], queryFn: api.services })
-  const stations = useQuery({ queryKey: ['stations'], queryFn: api.stations })
-  const day = company.data?.last_day
+  const [rest, setRest] = useState(false)
+  useEffect(() => { const t = setTimeout(() => startTransition(() => setRest(true)), 0); return () => clearTimeout(t) }, [])
   return (
     <>
       <title>Tadam: parcels across India, with every scan on the way</title>
@@ -42,9 +42,22 @@ export function Home() {
         </div>
       </section>
 
-      <div className="relative">
-        <TrailLine />
+      <div className="relative min-h-[3600px] md:min-h-[2900px]">
         <div className="wrap relative z-20 -mt-24"><TrackBox /></div>
+        {rest && <Below />}
+      </div>
+    </>
+  )
+}
+
+function Below() {
+  const company = useQuery({ queryKey: ['company'], queryFn: api.company })
+  const services = useQuery({ queryKey: ['services'], queryFn: api.services })
+  const stations = useQuery({ queryKey: ['stations'], queryFn: api.stations })
+  const day = company.data?.last_day
+  return (
+    <>
+        <TrailLine />
 
         <section className="section pt-24 md:pt-36" aria-labelledby="services">
           <div className="wrap relative z-20">
@@ -132,7 +145,6 @@ export function Home() {
             </div>
           </div>
         </section>
-      </div>
     </>
   )
 }

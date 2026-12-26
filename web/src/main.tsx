@@ -10,6 +10,7 @@ import { Footer } from './components/Footer'
 import { Header } from './components/Header'
 import { HelpPanel } from './components/HelpPanel'
 import { OfflineBar } from './components/ui'
+import pages from './content/pages.json'
 import { Home } from './pages/public/Home'
 
 // Home comes with the first download. Every other page is loaded when it is opened.
@@ -37,6 +38,8 @@ function PublicSite() {
   const { pathname, hash } = useLocation()
   useEffect(() => {
     dispatchEvent(new Event('tadam-page'))
+    const about = (pages as Record<string, { description: string }>)[`/${pathname.split('/')[1]}`]
+    document.querySelector('meta[name=description]')?.setAttribute('content', about?.description ?? '')
     if (!hash) { scrollTo(0, 0); return }
     // The section may appear only after its data has arrived.
     let tries = 0
@@ -79,6 +82,7 @@ function PublicSite() {
   )
 }
 
+document.querySelector('title')?.remove() // each page draws its own from here on
 createRoot(document.getElementById('root')!).render(
   <StrictMode><QueryClientProvider client={client}><BrowserRouter>
     <Routes>

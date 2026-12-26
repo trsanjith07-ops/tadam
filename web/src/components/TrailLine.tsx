@@ -1,4 +1,3 @@
-import { useMotionValue, useReducedMotion, useSpring } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 
 type P = { x: number; y: number }
@@ -17,6 +16,19 @@ function rounded(points: P[], radius: number) {
   return d
 }
 
+/** How far along the way (0 to 1) the line first reaches this height. Corners are small, so straight runs are close enough. */
+function shareAt(points: P[], y: number) {
+  const runs = points.slice(1).map((b, i) => Math.hypot(b.x - points[i]!.x, b.y - points[i]!.y))
+  const total = runs.reduce((a, b) => a + b, 0)
+  let done = 0
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]!, b = points[i]!, run = runs[i - 1]!
+    if (b.y > y) return (done + (run * Math.max(0, y - a.y)) / (b.y - a.y)) / total
+    done += run
+  }
+  return 1
+}
+
 /**
  * The trail on Home. It starts under the tracking box, bends around the sections, passes the five moments and ends at the footer.
  * It reads the real positions of the elements marked with data-trail, so it always fits the content.
@@ -24,10 +36,8 @@ function rounded(points: P[], radius: number) {
 export function TrailLine() {
   const svg = useRef<SVGSVGElement>(null)
   const path = useRef<SVGPathElement>(null)
-  const [shape, setShape] = useState({ d: '', w: 0, h: 0, end: { x: 0, y: 0 }, thick: 4 })
-  const still = useReducedMotion()
-  const target = useMotionValue(0)
-  const drawn = useSpring(target, { stiffness: 60, damping: 20, restDelta: 0.5 }) // damped, so it never swings back
+  const [shape, setShape] = useState({ d: '', points: [] as P[], w: 0, h: 0, end: { x: 0, y: 0 }, thick: 4 })
+  const drawn = useRef(0) // the share that is on the screen now
   const dot = useRef<SVGCircleElement>(null)
 
   useEffect(() => {
@@ -43,20 +53,19 @@ export function TrailLine() {
       const left = wide ? start.left - side : 7, right = wide ? w - start.left + side : w - 7
       const first = spots[0]!, last = spots.at(-1)!
       const x0 = start.left + (wide ? 72 : 32)
-      let d = `M${x0} ${start.bottom}`
+      let points: P[]
       const lane = start.bottom + (wide ? 48 : 28)
       if (wide) {
         // It changes height only in the gaps between the five columns, so it never runs through text or drawings.
         const steps = spots.slice(1).flatMap((s, i) => [{ x: s.x - 32, y: spots[i]!.y }, { x: s.x - 32, y: s.y }])
-        d += rounded([{ x: x0, y: start.bottom }, { x: x0, y: lane }, { x: left, y: lane }, { x: left, y: first.y }, ...steps, { x: right, y: last.y }, { x: right, y: map.top }, { x: left, y: map.top }, { x: left, y: h - 56 }, { x: x0, y: h - 56 }, { x: x0, y: h - 8 }], 32)
+        points = [{ x: x0, y: start.bottom }, { x: x0, y: lane }, { x: left, y: lane }, { x: left, y: first.y }, ...steps, { x: right, y: last.y }, { x: right, y: map.top }, { x: left, y: map.top }, { x: left, y: h - 56 }, { x: x0, y: h - 56 }, { x: x0, y: h - 8 }]
       } else {
-        d += rounded([{ x: x0, y: start.bottom }, { x: x0, y: lane }, { x: left, y: lane }, { x: left, y: first.y - 40 }, { x: first.x, y: first.y - 40 }, last, { x: last.x, y: today.top }, { x: right, y: today.top }, { x: right, y: map.top }, { x: left, y: map.top }, { x: left, y: h - 28 }, { x: x0, y: h - 28 }, { x: x0, y: h - 7 }], 18)
+        points = [{ x: x0, y: start.bottom }, { x: x0, y: lane }, { x: left, y: lane }, { x: left, y: first.y - 40 }, { x: first.x, y: first.y - 40 }, last, { x: last.x, y: today.top }, { x: right, y: today.top }, { x: right, y: map.top }, { x: left, y: map.top }, { x: left, y: h - 28 }, { x: x0, y: h - 28 }, { x: x0, y: h - 7 }]
       }
-      setShape({ d, w, h, end: { x: x0, y: h - (wide ? 8 : 7) }, thick: wide ? 4 : 3 })
+      setShape({ d: `M${x0} ${start.bottom}` + rounded(points, wide ? 32 : 18), points, w, h, end: { x: x0, y: h - (wide ? 8 : 7) }, thick: wide ? 4 : 3 })
     }
     const watch = new ResizeObserver(measure)
-    watch.observe(root)
-    measure()
+    watch.observe(root) // it also reports the first size
     return () => watch.disconnect()
   }, [])
 
@@ -64,24 +73,26 @@ export function TrailLine() {
     if (!shape.d) return
     const p = path.current!, total = p.getTotalLength()
     p.style.strokeDasharray = `${total} ${total}`
-    // For each step along the line: the lowest point reached so far. The line is drawn to where the reader is.
-    const steps = 500, reach: number[] = []
-    for (let i = 0, low = 0; i <= steps; i++) { low = Math.max(low, p.getPointAtLength((total * i) / steps).y); reach.push(low) }
-    const show = (len: number) => { p.style.strokeDashoffset = String(Math.max(0, total - len)); dot.current!.style.opacity = len > total - 12 ? '1' : '0' }
-    const follow = () => {
-      const top = svg.current!.getBoundingClientRect().top
-      const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 4
-      const y = innerHeight * 0.72 - top
-      let i = reach.findIndex((v) => v > y)
-      if (i < 0 || atEnd) i = steps
-      target.set((total * i) / steps)
+    const show = (share: number) => { p.style.strokeDashoffset = String(Math.max(0, total * (1 - share))); dot.current!.style.opacity = share > 0.997 ? '1' : '0' }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { show(1); return }
+    let frame = 0, last = 0, target = 0
+    // It follows the reader with a short delay and never swings back over the place.
+    const move = (now: number) => {
+      drawn.current += (target - drawn.current) * (1 - Math.exp(-(last ? now - last : 16) / 160))
+      last = now
+      if (Math.abs(target - drawn.current) < 0.0005) drawn.current = target
+      show(drawn.current)
+      frame = drawn.current === target ? 0 : requestAnimationFrame(move)
     }
-    if (still) { show(total); return }
-    const stop = drawn.on('change', show)
-    show(drawn.get()); follow()
+    const follow = () => {
+      const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 4
+      target = atEnd ? 1 : shareAt(shape.points, innerHeight * 0.72 - svg.current!.getBoundingClientRect().top)
+      if (!frame) { last = 0; frame = requestAnimationFrame(move) }
+    }
+    show(drawn.current); follow()
     addEventListener('scroll', follow, { passive: true })
-    return () => { stop(); removeEventListener('scroll', follow) }
-  }, [shape, still, drawn, target])
+    return () => { cancelAnimationFrame(frame); removeEventListener('scroll', follow) }
+  }, [shape])
 
   return (
     <svg ref={svg} aria-hidden="true" width={shape.w} height={shape.h} className="pointer-events-none absolute top-0 left-0 z-10">

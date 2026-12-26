@@ -10,11 +10,24 @@ services:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 2s
       retries: 30
-  web:
+  web: # fills an empty database first, which takes about a minute
     build: .
+    image: tadam
     env_file: .env
     environment: { DB_HOST: db, DB_PORT: "5432", SITE_BIND: 0.0.0.0 }
     ports: ["127.0.0.1:8030:8030"]
     depends_on: { db: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8030/api/v1/company')"]
+      interval: 3s
+      retries: 200
+  worker: # builds the pipeline runs
+    image: tadam
+    pull_policy: never
+    command: ["python", "-m", "worker.main"]
+    env_file: .env
+    environment: { DB_HOST: db, DB_PORT: "5432" }
+    depends_on: { web: { condition: service_healthy } }
+    restart: unless-stopped
 volumes:
   data:

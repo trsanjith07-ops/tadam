@@ -14,6 +14,9 @@ Exact versions are in `web/package-lock.json` and `uv.lock`. This list has the d
 | react-dom | 19.3.1 | MIT |
 | react-router | 8.5.5 | MIT |
 | recharts | 3.11.3 | MIT |
+| swagger-ui-dist | 5.36.0 | Apache-2.0 |
+| @playwright/test | 1.66.1 | Apache-2.0 |
+| @axe-core/playwright | 4.14.1 | MPL-2.0 |
 | @tailwindcss/vite | 4.3.5 | MIT |
 | @types/node | 26.6.12 | MIT |
 | @types/react | 19.3.4 | MIT |

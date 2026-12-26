@@ -1,0 +1,14 @@
+{
+  "/": { "title": "Tadam: parcels across India, with every scan on the way", "description": "Send parcels across India and follow every scan on the way. Demo company, synthetic data." },
+  "/track": { "title": "Track a parcel | Tadam", "description": "Follow a parcel with its tracking number or booking reference, and get proof of delivery." },
+  "/send": { "title": "Send a parcel | Tadam", "description": "Book a parcel in four short steps, print the label and pay at pickup." },
+  "/label": { "title": "Parcel label | Tadam", "description": "Print the label of your parcel with your booking reference." },
+  "/services": { "title": "Services | Tadam", "description": "Compare Sunrise, Day and Saver: when they arrive, what they cost, and how to pack a parcel." },
+  "/prices": { "title": "Prices | Tadam", "description": "See what a parcel costs for your route and weight, and how the price is built." },
+  "/locations": { "title": "Locations | Tadam", "description": "Find a Tadam station by city, with its opening hours and what arrives when." },
+  "/help": { "title": "Help | Tadam", "description": "Answers about tracking, sending, delivery and problems, and a way to write to us." },
+  "/about": { "title": "About | Tadam", "description": "What the name Tadam means, how the network works, and why this is a demo company." },
+  "/privacy": { "title": "Privacy | Tadam", "description": "What this demo site stores, who can see it, and how to delete it." },
+  "/terms": { "title": "Terms | Tadam", "description": "The rules for sending a parcel with Tadam, a demo company." },
+  "/accessibility": { "title": "Accessibility | Tadam", "description": "What we do so that everybody can use this site, and what is not perfect yet." }
+}

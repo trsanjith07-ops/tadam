@@ -2,14 +2,22 @@
 from contextlib import asynccontextmanager
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import errors, security, settings
+from . import errors, pages, security, settings
 from .api import bookings, public, staff, track
 from . import db
+
+
+class Assets(StaticFiles):
+    """Built files have a new name whenever they change, so a browser may keep them."""
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
 
 
 @asynccontextmanager
@@ -41,15 +49,15 @@ def unknown_api(rest: str):
 
 
 app.mount("/api-docs", StaticFiles(directory=settings.WEB_DIST / "api-docs", check_dir=False), name="api-docs")
-app.mount("/assets", StaticFiles(directory=settings.WEB_DIST / "assets", check_dir=False), name="assets")
+app.mount("/assets", Assets(directory=settings.WEB_DIST / "assets", check_dir=False), name="assets")
 
 
 @app.get("/{path:path}", include_in_schema=False)
-def site(path: str):
-    if path in ("favicon.svg", "chevron.svg", "robots.txt"):
+def site(path: str, request: Request):
+    if path in ("favicon.svg", "chevron.svg", "robots.txt", "share.jpg"):
         return FileResponse(settings.WEB_DIST / path)
     hidden = {"X-Robots-Tag": "noindex, nofollow"} if path.split("/")[0] == "staff" else {}
-    return FileResponse(settings.WEB_DIST / "index.html", headers={"Cache-Control": "no-cache"} | hidden)
+    return HTMLResponse(pages.page(path, str(request.base_url)), headers={"Cache-Control": "no-cache"} | hidden)
 
 
 if __name__ == "__main__":

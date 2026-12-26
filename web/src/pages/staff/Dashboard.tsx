@@ -43,7 +43,7 @@ export function Dashboard() {
             </Box>
             <Box title="Last pipeline run" className="xl:col-span-6" aside={run && <Tag is={run.status} />}>
               {run && <><p className="mb-5 text-muted"><Link className="link" to={`/staff/pipeline/runs/${run.id}`}>Run {run.id}</Link>, {triggers[run.trigger].toLowerCase()} by {run.requested_by}, {dayAndTime(run.requested_at)}{run.duration_ms !== null && `, took ${seconds(run.duration_ms)}`}</p>
-                <div className="[&_ol]:grid-cols-1! [&_li]:grid! [&_li]:pb-4 [&_li>span:first-child:not(:only-child)]:top-3! [&_li>span:first-child:not(.size-6)]:left-[10px]! [&_li>span:first-child:not(.size-6)]:h-full! [&_li>span:first-child:not(.size-6)]:w-1! [&_li>div]:mt-0! [&_li>div]:flex [&_li>div]:items-center [&_li>div]:justify-between [&_li>div>div]:mt-0"><Steps steps={run.steps} /></div></>}
+                <Steps tall steps={run.steps} /></>}
             </Box>
           </div>
         )
