@@ -18,3 +18,4 @@ export const inDays = (d: number) => (d === 1 ? 'Next day' : `In ${d} days`)
 
 /** Splits what a person typed or pasted into tracking numbers. */
 export const readNumbers = (text: string) => [...new Set(text.split(/[\n,;]+/).map((n) => n.replace(/[\s-]/g, '').toUpperCase()).filter(Boolean))]
+export const dayAndTime = (v: string) => `${shortDate(v)}, ${timeOf(v)}`

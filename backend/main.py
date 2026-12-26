@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import errors, security, settings
-from .api import bookings, public, track
+from .api import bookings, public, staff, track
 from . import db
 
 
@@ -27,6 +27,7 @@ app.middleware("http")(security.guard)
 app.include_router(public.router, prefix="/api/v1")
 app.include_router(track.router, prefix="/api/v1")
 app.include_router(bookings.router, prefix="/api/v1")
+app.include_router(staff.router, prefix="/api/v1")
 
 
 @app.get("/api/docs", include_in_schema=False)
@@ -47,7 +48,8 @@ app.mount("/assets", StaticFiles(directory=settings.WEB_DIST / "assets", check_d
 def site(path: str):
     if path in ("favicon.svg", "chevron.svg", "robots.txt"):
         return FileResponse(settings.WEB_DIST / path)
-    return FileResponse(settings.WEB_DIST / "index.html", headers={"Cache-Control": "no-cache"})
+    hidden = {"X-Robots-Tag": "noindex, nofollow"} if path.split("/")[0] == "staff" else {}
+    return FileResponse(settings.WEB_DIST / "index.html", headers={"Cache-Control": "no-cache"} | hidden)
 
 
 if __name__ == "__main__":

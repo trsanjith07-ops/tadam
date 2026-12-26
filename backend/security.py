@@ -53,8 +53,14 @@ class Limiter:
                     del self._hits[k]
             self._recent(key).append(time.monotonic())
 
+    def clear(self, key: str) -> None:
+        with self._lock:
+            self._hits.pop(key, None)
+
 
 _lookups = Limiter(60, 60, "That was a lot of requests. Please wait a minute and try again.")
+_logins = Limiter(30, 300, "There were many wrong tries from this address. Please wait 5 minutes and try again.")
+_unknown = Limiter(5, 300, "There were 5 wrong tries. Please wait 5 minutes and try again.")  # the same for known and unknown emails
 _digits = Limiter(5, 300, "The details did not match 5 times. Please wait 5 minutes and try again.")
 
 

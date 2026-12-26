@@ -29,6 +29,8 @@ const Terms = page(() => import('./pages/public/Legal'), 'Terms')
 const Accessibility = page(() => import('./pages/public/Legal'), 'Accessibility')
 const NotFound = page(() => import('./pages/public/NotFound'), 'NotFound')
 
+const StaffApp = page(() => import('./pages/staff/StaffApp'), 'StaffApp')
+
 const client = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000 } } })
 
 function PublicSite() {
@@ -78,5 +80,10 @@ function PublicSite() {
 }
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><QueryClientProvider client={client}><BrowserRouter><PublicSite /></BrowserRouter></QueryClientProvider></StrictMode>,
+  <StrictMode><QueryClientProvider client={client}><BrowserRouter>
+    <Routes>
+      <Route path="/staff/*" element={<Suspense fallback={<div className="min-h-screen bg-mist" />}><StaffApp /></Suspense>} />
+      <Route path="*" element={<PublicSite />} />
+    </Routes>
+  </BrowserRouter></QueryClientProvider></StrictMode>,
 )
