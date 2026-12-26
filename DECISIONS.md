@@ -31,3 +31,6 @@ Where the build differs from TADAM_WEBSITE.md, or fills a gap in it.
 | Size of a parcel | Chosen on Send, saved at the start of the note | The schema has no column for it, and it does not change the price. |
 | Tests | Use their own databases, `tadam_test` and `tadam_e2e` (port 8031), with 15 days | The demo data is never touched. |
 | First published | The dashboard also shows the first published value when it differs from the present one | Both are recorded facts (7.6). |
+| Home on slow phones | The part below the first screen is drawn just after it | It keeps the page quick on a slow phone. The trail also no longer needs the motion library. |
+| Reading during a run | The dashboard takes the two result tables in the order in which a run replaces them | Otherwise the page and the run could wait for each other (deadlock). A test covers it. |
+| Services photo | A photo of shelves was not used | It showed the name of a real company. |

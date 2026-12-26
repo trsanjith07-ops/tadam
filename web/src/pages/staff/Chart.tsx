@@ -18,7 +18,7 @@ export function OnTimeChart({ days }: { days: Day[] }) {
   const weeks = days.filter((_, i) => (days.length - 1 - i) % 7 === 0).map((d) => d.day)
   return (
     <>
-      <div className="h-[280px] text-sm" role="img" aria-label={`Line chart: on-time percentage for ${days.length} days, from ${percent(days[0]!.on_time_pct)} to ${percent(days.at(-1)!.on_time_pct)}. The table below has every value.`}>
+      <div className="h-[280px] overflow-hidden text-sm" role="img" aria-label={`Line chart: on-time percentage for ${days.length} days, from ${percent(days[0]!.on_time_pct)} to ${percent(days.at(-1)!.on_time_pct)}. The table below has every value.`}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={days} margin={{ top: 12, right: 28, bottom: 0, left: 0 }} accessibilityLayer={false}>
             <CartesianGrid vertical={false} stroke="#D5DEDA" />

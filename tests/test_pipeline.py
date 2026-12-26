@@ -142,3 +142,33 @@ def test_refused(fresh, login, statement):
 def test_reader_sees_tables_made_later(fresh):
     with psycopg.connect(**settings.conninfo("tadam_reader")) as c:
         assert c.execute("SELECT count(*) FROM pipeline.delivery_results").fetchone()[0] > 0
+
+
+@pytest.mark.parametrize("read", ["dashboard", "station_list", "examples", "company"])
+def test_pages_can_be_read_while_a_run_replaces_its_tables(site, read):
+    """A run takes delivery_results first and daily_on_time second. A page that takes them the other way round would end in a deadlock."""
+    from threading import Thread
+
+    from backend.services import office
+    from psycopg.rows import dict_row
+    call = {"dashboard": office.dashboard, "station_list": office.station_list, "examples": None, "company": None}[read]
+    result = []
+
+    def reader():
+        if call:
+            with psycopg.connect(**settings.conninfo("tadam_app"), row_factory=dict_row) as c:
+                try:
+                    result.append(bool(call(c)))
+                except psycopg.Error as e:
+                    result.append(type(e).__name__)
+        else:
+            result.append(site.get({"examples": "/api/v1/track/examples", "company": "/api/v1/company"}[read]).status_code == 200)
+
+    with psycopg.connect(**settings.conninfo("postgres")) as run:
+        run.execute("LOCK TABLE pipeline.delivery_results IN ACCESS EXCLUSIVE MODE")
+        t = Thread(target=reader)
+        t.start()
+        t.join(0.7)  # the page is now waiting for the run, or is already finished
+        run.execute("LOCK TABLE pipeline.daily_on_time IN ACCESS EXCLUSIVE MODE")
+    t.join(10)
+    assert result == [True]

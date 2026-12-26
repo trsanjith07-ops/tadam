@@ -17,6 +17,8 @@ PAGE = 50
 
 
 def dashboard(conn) -> dict:
+    # A run replaces these tables in this order. Taking them in the same order means the two can never wait for each other.
+    conn.execute("LOCK TABLE pipeline.delivery_results, pipeline.daily_on_time IN ACCESS SHARE MODE")
     days = conn.execute("""SELECT d.day, d.parcels, d.on_time, d.late, d.on_time_pct::float AS on_time_pct, f.on_time_pct::float AS first_published
         FROM pipeline.daily_on_time d
         LEFT JOIN LATERAL (SELECT on_time_pct FROM pipeline.published_results r WHERE r.day=d.day ORDER BY run_id LIMIT 1) f ON true
