@@ -11,5 +11,13 @@ export type Tracking = {
 }
 export type TrackingAnswer = ({ found: true } & Tracking) | { found: false; tracking_no: string }
 export type Examples = { on_its_way: string | null; on_time: string | null; late: string | null }
-export type Quote = { code: string; name: string; promise_date: string; promised_time: string; price: { base_paise: number; weight_paise: number; distance_paise: number; total_paise: number } }
+export type Quote = { code: string; name: string; pickup_date: string; promise_date: string; promised_time: string; price: { base_paise: number; weight_paise: number; distance_paise: number; total_paise: number } }
 export type Proof = { tracking_no: string; delivered_at: string; station: string; receiver: string }
+export type PriceRules = { same_city_paise: number; same_region_paise: number; other_region_paise: number; step_g: number; max_weight_g: number; contents: string[] }
+export type StationDetail = Station & { active: boolean; merged_into: { code: string; name: string } | null; promised_times: { service: string; days: number; time: string }[] }
+export type Booked = { tracking_no: string; booking_ref: string; price_paise: number; promise_date: string; service: string; booked_at: string }
+export type Label = {
+  tracking_no: string; service: { code: string; name: string }; from: { station: string; city: string; code: string; name: string }
+  to: { station: string; city: string; code: string; name: string; phone: string; address: string }
+  weight_g: number; contents: string; note: string | null; promise_date: string; promised_time: string | null; status: string; bars: number[]
+}

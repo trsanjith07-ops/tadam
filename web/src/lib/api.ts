@@ -1,4 +1,4 @@
-import type { Company, Examples, Proof, Quote, Service, Station, Tracking, TrackingAnswer } from './types'
+import type { Booked, Company, Examples, Label, PriceRules, Proof, Quote, Service, Station, StationDetail, Tracking, TrackingAnswer } from './types'
 
 export class ApiError extends Error {
   constructor(public code: string, message: string, public fields: Record<string, string> = {}) { super(message) }
@@ -25,5 +25,10 @@ export const api = {
   reference: (booking_ref: string, phone_last4: string) => call<Tracking>('/track/reference', { booking_ref, phone_last4 }),
   proof: (tracking_no: string, phone_last4: string) => call<Proof>('/proof', { tracking_no, phone_last4 }),
   quote: (from_station: string, to_station: string, weight_g: number) => call<Quote[]>('/quote', { from_station, to_station, weight_g }),
+  rules: () => call<PriceRules>('/price-rules'),
+  station: (code: string) => call<StationDetail>(`/stations/${encodeURIComponent(code)}`),
+  book: (body: unknown) => call<Booked>('/bookings', body),
+  label: (no: string, booking_ref: string) => call<Label>(`/bookings/${encodeURIComponent(no)}/label`, { booking_ref }),
+  cancel: (no: string, booking_ref: string) => call<{ status: string }>(`/bookings/${encodeURIComponent(no)}/cancel`, { booking_ref }),
   help: (body: Record<string, string>) => call<{ saved: boolean }>('/help-requests', body),
 }

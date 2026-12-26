@@ -3,7 +3,7 @@ import { ChevronDown } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { openHelp } from '../../components/HelpPanel'
-import { Photo } from '../../components/Photo'
+import { PageHero } from '../../components/PageHero'
 import { Result, statusWords } from '../../components/Result'
 import { Field, focusFirstProblem, Notice, Tabs } from '../../components/ui'
 import { api } from '../../lib/api'
@@ -132,14 +132,7 @@ export function Track() {
   return (
     <>
       <title>{numbers.length === 1 ? `${numbers[0]} | Track a parcel | Tadam` : 'Track a parcel | Tadam'}</title>
-      <section className="on-dark relative overflow-hidden bg-forest text-white no-print">
-        <Photo name="track" className="absolute inset-y-0 right-0 h-full w-full object-cover object-[50%_30%] md:w-[62%] md:object-[50%_35%]" />
-        <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(11_59_52/0)_25%,rgb(11_59_52/0.85)_60%,#0b3b34_82%)] md:bg-[linear-gradient(to_right,#0b3b34_38%,rgb(11_59_52/0.92)_43%,rgb(11_59_52/0.55)_51%,rgb(11_59_52/0.18)_59%,rgb(11_59_52/0)_66%)]" />
-        <div className="wrap relative flex h-[300px] flex-col justify-end pb-6 md:h-[340px] md:justify-center md:pb-0">
-          <h1 className="t-page">Track a parcel</h1>
-          <p className="mt-3 max-w-[44ch] text-lg text-pretty md:text-xl">See every scan, with the place and the time.</p>
-        </div>
-      </section>
+      <PageHero photo="track" title="Track a parcel">See every scan, with the place and the time.</PageHero>
       <div className="wrap pt-3 no-print">
         <Tabs tabs={[...tabs]} active={tab} label="Ways to track" onChange={(k) => go(k === 'number' ? '/track' : `/track?by=${k}`)}>
           {tab === 'number' ? <NumberForm start={numbers} /> : <DigitsForm key={tab} kind={tab} />}

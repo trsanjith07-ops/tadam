@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import errors, security, settings
-from .api import public, track
+from .api import bookings, public, track
 from . import db
 
 
@@ -19,13 +19,19 @@ async def lifespan(_: FastAPI):
     db.stop()
 
 
-# FastAPI's documentation page loads scripts from a CDN, so it stays off until we serve those files ourselves (stage 3).
+# FastAPI's own documentation page loads scripts from a CDN. /api/docs shows the same Swagger UI from our own files.
 app = FastAPI(title="Tadam", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url="/api/openapi.json")
 errors.install(app)
 app.add_middleware(GZipMiddleware, minimum_size=800)
 app.middleware("http")(security.guard)
 app.include_router(public.router, prefix="/api/v1")
 app.include_router(track.router, prefix="/api/v1")
+app.include_router(bookings.router, prefix="/api/v1")
+
+
+@app.get("/api/docs", include_in_schema=False)
+def api_docs():
+    return FileResponse(settings.WEB_DIST / "api-docs" / "index.html")
 
 
 @app.api_route("/api/{rest:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"], include_in_schema=False)
@@ -33,6 +39,7 @@ def unknown_api(rest: str):
     raise errors.ApiError("not_found", "This address does not exist.")
 
 
+app.mount("/api-docs", StaticFiles(directory=settings.WEB_DIST / "api-docs", check_dir=False), name="api-docs")
 app.mount("/assets", StaticFiles(directory=settings.WEB_DIST / "assets", check_dir=False), name="assets")
 
 

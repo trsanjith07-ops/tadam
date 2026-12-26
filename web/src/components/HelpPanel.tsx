@@ -1,7 +1,7 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { ChevronLeft, CircleHelp, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { articles, searchArticles, topQuestions, type Article } from '../content/help'
+import { articles, fillTimes, searchArticles, topQuestions, type Article } from '../content/help'
 import { api, ApiError } from '../lib/api'
 import { Field, focusFirstProblem, Notice } from './ui'
 
@@ -11,7 +11,13 @@ export const openHelp = (slug?: string) => dispatchEvent(new CustomEvent('tadam-
 const empty = { name: '', contact: '', topic: 'Tracking', tracking_no: '', message: '' }
 const required = { name: 'Enter your name.', contact: 'Enter a phone number or an email address.', message: 'Write what you need help with.' } as const
 
-function ContactForm() {
+/** The text of one article, with today's promised times. */
+export function ArticleText({ article }: { article: Article }) {
+  const services = useQuery({ queryKey: ['services'], queryFn: api.services })
+  return <div className="max-w-[62ch] space-y-4">{article.body.map((p) => <p key={p}>{fillTimes(p, services.data)}</p>)}</div>
+}
+
+export function ContactForm() {
   const [v, setV] = useState(empty)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const form = useRef<HTMLFormElement>(null)
@@ -46,9 +52,11 @@ export function HelpPanel() {
   const [q, setQ] = useState('')
   const [view, setView] = useState<'list' | 'contact' | Article>('list')
   useEffect(() => {
+    const go = () => panel.current?.close()
+    addEventListener('tadam-page', go)
     const open = (e: Event) => { const slug = (e as CustomEvent<string | undefined>).detail; setView(articles.find((a) => a.slug === slug) ?? 'list'); panel.current?.showModal() }
     addEventListener('tadam-help', open)
-    return () => removeEventListener('tadam-help', open)
+    return () => { removeEventListener('tadam-help', open); removeEventListener('tadam-page', go) }
   }, [])
   const found = q.trim() ? searchArticles(q) : topQuestions
   return (
@@ -75,7 +83,7 @@ export function HelpPanel() {
               </>
             )}
             {view === 'contact' && <><h3 className="t-small mb-5">Write a message</h3><ContactForm /></>}
-            {typeof view === 'object' && <article><h3 className="t-small mb-4">{view.title}</h3>{view.body.map((p) => <p key={p} className="mb-4">{p}</p>)}</article>}
+            {typeof view === 'object' && <article><h3 className="t-small mb-4">{view.title}</h3><ArticleText article={view} /></article>}
           </div>
         </div>
       </dialog>

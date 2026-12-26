@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronDown } from 'lucide-react'
 import { Link } from 'react-router'
 import { MomentArt, ServiceArt, type Moment } from '../../components/art'
+import { ArticleText } from '../../components/HelpPanel'
 import { NetworkMap } from '../../components/NetworkMap'
 import { Photo } from '../../components/Photo'
 import { TrackBox } from '../../components/TrackBox'
@@ -125,7 +126,7 @@ export function Home() {
               {topQuestions.map((a) => (
                 <details key={a.slug} className="group border-b border-line">
                   <summary className="flex items-center justify-between gap-6 py-5 text-xl font-medium hover:text-trail">{a.title}<ChevronDown aria-hidden size={20} className="shrink-0 transition-transform duration-[120ms] group-open:rotate-180" /></summary>
-                  <div className="max-w-[62ch] space-y-3 pb-6">{a.body.map((p) => <p key={p}>{p}</p>)}</div>
+                  <div className="pb-6"><ArticleText article={a} /><Link to={`/help/${a.slug}`} className="link mt-3 inline-block">Read this in Help</Link></div>
                 </details>
               ))}
             </div>

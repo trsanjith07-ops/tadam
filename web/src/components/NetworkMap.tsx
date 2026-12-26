@@ -1,7 +1,7 @@
 import type { Station } from '../lib/types'
 
 /** Cities as dots, joined to their sort centre. No country outline and no borders, on purpose. */
-export function NetworkMap({ stations, className }: { stations: Station[]; className?: string }) {
+export function NetworkMap({ stations, active, className }: { stations: Station[]; active?: string; className?: string }) {
   const sorts = stations.filter((s) => s.kind === 'sort_centre')
   const cities = [...new Set(stations.map((s) => s.city))].map((city) => {
     const here = stations.filter((s) => s.city === city)
@@ -21,7 +21,8 @@ export function NetworkMap({ stations, className }: { stations: Station[]; class
       {cities.map((c) => (
         <g key={c.city}>
           {c.sort ? <><circle cx={c.x} cy={c.y} r="17" fill="#F3F6F4" stroke="#0B3B34" strokeWidth="4" /><circle cx={c.x} cy={c.y} r="8" fill="#0B3B34" /></> : <circle cx={c.x} cy={c.y} r="9" fill="#0B3B34" />}
-          <text x={c.x + (labelLeft(c) ? -1 : 1) * (c.sort ? 28 : 20)} y={c.y + 9} textAnchor={labelLeft(c) ? 'end' : 'start'} fontSize="27" fontWeight="500" fill="#14211E" stroke="#F3F6F4" strokeWidth="9" strokeLinejoin="round" paintOrder="stroke">{c.city}</text>
+          {active === c.city && <circle cx={c.x} cy={c.y} r="24" fill="none" stroke="#0B3B34" strokeWidth="3" />}
+          <text x={c.x + (labelLeft(c) ? -1 : 1) * (c.sort ? 28 : 20)} y={c.y + 9} textAnchor={labelLeft(c) ? 'end' : 'start'} fontSize="27" fontWeight={active === c.city ? 700 : 500} fill="#14211E" stroke="#F3F6F4" strokeWidth="9" strokeLinejoin="round" paintOrder="stroke">{c.city}</text>
         </g>
       ))}
     </svg>

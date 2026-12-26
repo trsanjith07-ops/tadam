@@ -2,24 +2,24 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict
 
 from .. import clock
 from ..db import connection
 from ..errors import ApiError
 from ..security import limit_lookups
-from ..services.pricing import price_parts, zone_paise
+from ..services import stations as station_service
 
 router = APIRouter()
 
 
-def _filled(v: str) -> str:
+def filled(v: str) -> str:
     if not v.strip():
         raise ValueError("Please fill in this field.")
     return v.strip()
 
 
-Text = Annotated[str, AfterValidator(_filled)]
+Text = Annotated[str, AfterValidator(filled)]
 
 
 @router.get("/company")
@@ -51,32 +51,19 @@ def stations(city: str | None = None):
             WHERE active AND (%(c)s::text IS NULL OR lower(city) = lower(%(c)s)) ORDER BY city, name""", {"c": city}).fetchall()
 
 
-class Quote(BaseModel):
-    from_station: str
-    to_station: str
-    weight_g: int = Field(ge=100, le=30000)
-
-
-@router.post("/quote", dependencies=[Depends(limit_lookups)])
-def quote(q: Quote):
+@router.get("/stations/{code}")
+def station(code: str):
     with connection() as c:
-        places = {r["station_code"]: r for r in c.execute(
-            "SELECT station_code, city, region FROM ops.stations WHERE active AND kind='station' AND station_code = ANY(%s)",
-            ([q.from_station, q.to_station],))}
-        wrong = {k: "Choose a station from the list." for k in ("from_station", "to_station") if getattr(q, k) not in places}
-        if q.from_station == q.to_station:
-            wrong["to_station"] = "Choose a different station from the one you send from."
-        if wrong:
-            raise ApiError("invalid_input", "Please check the marked fields.", wrong)
-        a, b = places[q.from_station], places[q.to_station]
-        zone = zone_paise(a["city"], a["region"], b["city"], b["region"])
-        rows = c.execute("""SELECT s.*, to_char(p.promised_time,'HH24:MI') AS promised_time,
-              ((SELECT business_date FROM app.company_clock) + 1 + s.days) AS promise_date
-            FROM ops.services s LEFT JOIN ops.station_code_map m ON m.new_code = %(d)s
-            JOIN ops.delivery_promises p ON p.service_code = s.service_code AND p.station_code = COALESCE(m.old_code, %(d)s)
-            ORDER BY s.base_paise DESC""", {"d": q.to_station}).fetchall()
-    return [{"code": r["service_code"], "name": r["name"], "promise_date": r["promise_date"], "promised_time": r["promised_time"],
-             "price": price_parts(r["base_paise"], r["per_500g_paise"], q.weight_g, zone)} for r in rows]
+        s = c.execute("""SELECT station_code AS code, name, city, region, kind, address, to_char(opens,'HH24:MI') AS opens,
+            to_char(closes,'HH24:MI') AS closes, map_x, map_y, active FROM ops.stations WHERE station_code=%s""", (code.upper(),)).fetchone()
+        if not s:
+            raise ApiError("not_found", "We have no station with this code.")
+        end = station_service.final_codes(c).get(s["code"])
+        s["merged_into"] = c.execute("SELECT station_code AS code, name FROM ops.stations WHERE station_code=%s", (end,)).fetchone() if end else None
+        times = station_service.promises(c)
+        s["promised_times"] = [{"service": v["name"], "days": v["days"], "time": f"{times[s['code'], v['service_code']]:%H:%M}"}
+                               for v in c.execute("SELECT * FROM ops.services ORDER BY base_paise DESC").fetchall() if (s["code"], v["service_code"]) in times]
+    return s
 
 
 class HelpRequest(BaseModel):
@@ -99,5 +86,5 @@ def help_request(h: HelpRequest):
 @router.get("/health")
 def health():
     with connection() as c:
-        c.execute("SELECT 1")
-    return {"site": "ok", "database": "ok"}
+        worker = c.execute("SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE usename='tadam_pipeline' AND datname=current_database()) AS up").fetchone()["up"]
+    return {"site": "ok", "database": "ok", "worker": "ok" if worker else "not running"}
