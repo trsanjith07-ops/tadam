@@ -1,0 +1,53 @@
+# FAULTLINE and its sandbox, beside Tadam. Start everything from the project folder:
+#   docker compose -f docker-compose.yml -f monitoring/docker-compose.yml up --build
+# Paths here count from the project folder, because Tadam's own file comes first.
+services:
+  faultline: # the watcher and its page. The page has no login, so its port is open to this computer only
+    build: { context: monitoring, target: faultline }
+    image: tadam-faultline
+    env_file: [{ path: monitoring/.env, required: false }] # optional: the AI
+    environment: &settings
+      FAULTLINE_CONNECTOR: tadam_connector:Connector
+      PLATFORM_DB_URL: postgresql://tadam_reader@db:5432/tadam
+      PGPASSWORD: ${TADAM_READER_PASSWORD} # the login that can only read
+      SANDBOX_DB_URL: postgresql://sandbox:sandbox@sandbox-db:5432/sandbox
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["reports:/monitoring/runs"]
+    networks: [default, sandbox]
+    depends_on: { web: { condition: service_healthy }, sandbox-db: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  sandbox-db: # a separate server that holds only copies, in memory. It cannot reach Tadam's database
+    image: postgres:16
+    command: postgres -c max_wal_size=128MB -c min_wal_size=32MB -c fsync=off
+    environment: { POSTGRES_USER: admin, POSTGRES_PASSWORD: admin, POSTGRES_DB: sandbox }
+    ports: ["127.0.0.1:5436:5432"]
+    tmpfs: ["/var/lib/postgresql/data:size=768m"]
+    volumes: ["./monitoring/sandbox.sql:/docker-entrypoint-initdb.d/sandbox.sql:ro"]
+    networks: [sandbox]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U admin -d sandbox"]
+      interval: 2s
+      retries: 30
+
+  monitoring-tests: # only when asked for: docker compose -f ... -f ... run --rm --build monitoring-tests
+    profiles: [test]
+    build: { context: monitoring, target: test }
+    image: tadam-faultline-tests
+    env_file: .env
+    environment:
+      <<: *settings
+      DB_HOST: db
+      DB_PORT: "5432"
+    volumes: ["./backend:/tadam/backend:ro", "./worker:/tadam/worker:ro"]
+    networks: [default, sandbox]
+    depends_on: { db: { condition: service_healthy }, sandbox-db: { condition: service_healthy } }
+
+networks:
+  sandbox:
+volumes:
+  reports:
