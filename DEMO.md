@@ -41,7 +41,7 @@ docker compose -f docker-compose.yml -f monitoring/docker-compose.yml down -v; d
 
 **Say:** "Tadam is a demo parcel company in Chennai. This parcel was promised by 2 in the afternoon. It came on time."
 
-Point at the delivery time and at "Delivered on time".
+Scroll down a little. Point at the delivery time and at "Delivered on time".
 
 **Waiting:** none.
 
