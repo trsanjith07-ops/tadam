@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, Menu, Search, X } from 'lucide-react'
+import { ChevronDown, CircleHelp, Menu, Search, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { api } from '../lib/api'
@@ -98,6 +98,7 @@ export function Header() {
             <Link to="/send" className="btn min-h-11 px-5">Send a parcel</Link>
           </div>
           <div className="-mr-2 ml-auto flex lg:hidden">
+            <button type="button" aria-label="Help" onClick={() => openHelp()} className="grid size-12 place-items-center md:hidden"><CircleHelp aria-hidden /></button>
             <button type="button" aria-label="Track a parcel" aria-expanded={mini} onClick={() => setMini(!mini)} className="grid size-12 place-items-center"><Search aria-hidden /></button>
             <button type="button" aria-label="Open menu" onClick={() => phone.current?.showModal()} className="grid size-12 place-items-center"><Menu aria-hidden /></button>
           </div>

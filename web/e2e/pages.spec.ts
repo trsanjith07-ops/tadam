@@ -62,6 +62,38 @@ test('menus, panels and the skip link with the keyboard', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
+test('on phones the Help button covers no other button', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const x = await (await page.request.get('/api/v1/track/examples')).json()
+  const covered: string[] = []
+  for (const path of open.filter((p) => p !== '/staff/login')) {
+    await page.goto(path.replace('LATE', x.late).replace('WAY', x.on_its_way), { waitUntil: 'networkidle' })
+    for (const width of [360, 390]) {
+      await page.setViewportSize({ width, height: 740 })
+      if (!path.startsWith('/label')) await expect(page.getByRole('button', { name: 'Help', exact: true })).toHaveCount(1)
+      // Every screenful of the page: does a Help button lie over a button or link that is not its own?
+      covered.push(...await page.evaluate(async ([path, width]) => {
+        const found: string[] = []
+        const helps = [...document.querySelectorAll('button')].filter((b) => (b.getAttribute('aria-label') ?? b.textContent)?.trim() === 'Help' && b.checkVisibility())
+        for (let y = 0; y <= document.documentElement.scrollHeight; y += 370) {
+          scrollTo(0, y); await new Promise(requestAnimationFrame)
+          for (const help of helps) {
+            const h = help.getBoundingClientRect()
+            for (const b of document.querySelectorAll<HTMLElement>('main button, main a, footer a, header button, header a')) {
+              const r = b.getBoundingClientRect()
+              if (b === help || !r.width || !b.checkVisibility() || r.bottom <= h.top || r.top >= h.bottom || r.right <= h.left || r.left >= h.right) continue
+              if (help.closest('header') && !b.closest('header')) continue // the page scrolls below the header
+              found.push(`${path} at ${width}: ${b.textContent?.trim() || b.getAttribute('aria-label')}`)
+            }
+          }
+        }
+        return found
+      }, [path, width] as const))
+    }
+  }
+  expect([...new Set(covered)]).toEqual([])
+})
+
 test('offline and a missing database say what to do', async ({ page, context }) => {
   await page.goto('/track')
   await context.setOffline(true)

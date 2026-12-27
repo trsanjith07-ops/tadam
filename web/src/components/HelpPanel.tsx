@@ -61,8 +61,9 @@ export function HelpPanel() {
   const found = q.trim() ? searchArticles(q) : topQuestions
   return (
     <>
-      <button type="button" onClick={() => openHelp()} className="on-dark no-print fixed right-4 bottom-4 z-20 flex h-12 items-center gap-2 rounded-field border border-white/30 bg-forest px-3 md:px-4 font-semibold text-white transition-colors duration-[120ms] hover:bg-forest-deep md:right-6 md:bottom-6">
-        <CircleHelp size={22} aria-hidden /><span className="max-md:sr-only">Help</span>
+      {/* On phones this button would cover others, so there it is in the header. */}
+      <button type="button" onClick={() => openHelp()} className="on-dark no-print fixed right-6 bottom-6 z-20 flex h-12 items-center gap-2 rounded-field border border-white/30 bg-forest px-4 font-semibold text-white transition-colors duration-[120ms] hover:bg-forest-deep max-md:hidden">
+        <CircleHelp size={22} aria-hidden />Help
       </button>
       <dialog ref={panel} aria-label="Help" onClick={(e) => { if (e.target === panel.current) panel.current.close() }} className="panel overflow-y-auto bg-white">
         <div className="flex min-h-full flex-col">

@@ -25,7 +25,7 @@ export function Footer() {
           ))}
         </nav>
       </div>
-      <div className="border-t border-white/15"><p className="wrap py-5 text-[15px] text-white/85 max-md:pr-24">Demo company, synthetic data</p></div>
+      <div className="border-t border-white/15"><p className="wrap py-5 text-[15px] text-white/85">Demo company, synthetic data</p></div>
     </footer>
   )
 }
