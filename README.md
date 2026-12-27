@@ -81,6 +81,10 @@ The database has to run. The tests use their own databases and leave the demo da
 | `ops.parcels`, `scans`, `stations`, `services`, `delivery_promises`, `station_code_map`, `station_merges` | The business |
 | `ops.change_log`, `ops.settings_history` | Who changed what, and every earlier value |
 
+## Monitoring
+
+Optional. [FAULTLINE](https://github.com/t-r-samiksha/FaultLine) can watch the on-time number with `tadam_reader`, and prove which changes broke it. How it is connected: [monitoring/README.md](monitoring/README.md). A demo in 6 minutes: [DEMO.md](DEMO.md).
+
 ## How it is built
 
 React, TypeScript and Tailwind in `web`. FastAPI and psycopg in `backend`, with all SQL written by hand. The worker in `worker` builds five tables from `worker/models`. PostgreSQL 16 holds everything. Where the build differs from the plan (TADAM_WEBSITE.md), the reason is in DECISIONS.md.
