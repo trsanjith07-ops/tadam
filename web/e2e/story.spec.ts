@@ -129,6 +129,18 @@ test('book, label, two days, delivered; then merge, deploy, fall and recover', a
     await arun.goto('/staff')
     await expect(arun.getByText('On-time delivery is lower than usual')).toHaveCount(0)
   })
+  await test.step('a promised time is changed on the station page', async () => {
+    await meera.goto('/staff/stations/KUK')
+    for (const [value, before] of [['15:00', '14:00'], ['14:00', '15:00']] as const) {
+      await expect(meera.getByLabel('Day, promised by')).toHaveValue(before)
+      await meera.getByLabel('Day, promised by').fill(value)
+      await meera.getByRole('button', { name: 'Save changes' }).click()
+      await meera.getByRole('dialog').getByRole('button', { name: 'Save changes' }).click()
+      await expect(meera.getByRole('dialog')).toHaveCount(0)
+      await meera.reload()
+      await expect(meera.getByLabel('Day, promised by')).toHaveValue(value)
+    }
+  })
   await test.step('the change log has every step', async () => {
     await arun.goto('/staff/changes')
     for (const text of ['Merged Guindy (GDY) and Velachery (VLC)', 'Simplify the promise lookup (version 2)', 'Back to version 1 (version 3)']) await expect(arun.getByText(text)).toBeVisible()

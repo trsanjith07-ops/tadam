@@ -31,13 +31,16 @@ function Edit({ s }: { s: StationFull }) {
   })
   const errors = save.error instanceof ApiError ? save.error.fields : {}
   return (
+    <>
     <form onSubmit={(e) => { e.preventDefault(); if (changed.length) setAsk(true) }}>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-5">{Object.keys(start).map((k) => <Field key={k} label={label(k)} error={errors[k] ?? errors[`promised_times.${k}`]}>{(p) => <input {...p} type="time" required className="field" value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} />}</Field>)}</div>
       <button className="btn mt-5" disabled={!changed.length}>Save changes</button>
       {save.isSuccess && !changed.length && <div className="mt-4"><Notice tone="ok">Saved, and written to the change log.</Notice></div>}
-      {ask && <Confirm title={`Change ${s.name}?`} action="Save changes" busy={save.isPending} error={save.error?.message} onConfirm={() => save.mutate()} onClose={() => { setAsk(false); save.reset() }}>
-        <ul className="list-disc pl-5">{changed.map((k) => <li key={k}>{label(k)}: {start[k]} becomes {v[k]}</li>)}</ul>{changed.some((k) => k !== 'opens' && k !== 'closes') && <p>The next pipeline run calculates every day with the new promised times.</p>}</Confirm>}
     </form>
+    {/* The dialog is a form too. Inside the form above, the browser would load the page again and save nothing. */}
+    {ask && <Confirm title={`Change ${s.name}?`} action="Save changes" busy={save.isPending} error={save.error?.message} onConfirm={() => save.mutate()} onClose={() => { setAsk(false); save.reset() }}>
+        <ul className="list-disc pl-5">{changed.map((k) => <li key={k}>{label(k)}: {start[k]} becomes {v[k]}</li>)}</ul>{changed.some((k) => k !== 'opens' && k !== 'closes') && <p>The next pipeline run calculates every day with the new promised times.</p>}</Confirm>}
+    </>
   )
 }
 
