@@ -5,7 +5,7 @@ Where the build differs from TADAM_WEBSITE.md, or fills a gap in it.
 | Topic | Decision | Why |
 | --- | --- | --- |
 | Folder | `C:\samiksha-work\tadam` | This computer has no D: drive. |
-| Docker | `Dockerfile` and `docker-compose.yml` are written but **not run yet** | Docker is not installed on this computer. Here the site runs with a private PostgreSQL 16 in `.local/`, on the same ports. |
+| Docker | Docker is the main way to start. The way without it stays, with a private PostgreSQL 16 in `.local/` on the same ports | The site was built before Docker was on this computer. Both ways use the same code. |
 | psycopg | Locally in its Python mode, with PostgreSQL's own libpq | Windows application control blocks the compiled driver file. The policy was not changed. Docker uses the compiled driver. |
 | Seed days | The 57 finished days include 4 January 2027 | The company date starts at 22:00, when that day's deliveries are finished. |
 | Website bookings | Numbers start at TDM500000001 | So simulator numbers never depend on bookings made on the site. |

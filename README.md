@@ -8,16 +8,16 @@ The website of a parcel company in Chennai: customers get a price, book, print a
 
 ## Start with Docker
 
-Not tested yet: Docker is not installed on the computer where this was built.
+This is the main way to start. You need Docker Desktop, and nothing else.
 
     copy .env.example .env
     docker compose up --build
 
-The first start fills the database and takes about a minute. Then open http://127.0.0.1:8030.
+The first start builds the images and fills the database, which takes a few minutes. Later starts take seconds and keep the data. Then open http://127.0.0.1:8030. Stop with Ctrl+C or `docker compose down`.
 
 ## Start without Docker (Windows)
 
-This is how the site was built and tested. PostgreSQL 16, Python 3.12 and all packages stay inside the project folder, in `.local` and `.venv`. Neither is in Git.
+For a computer that cannot run Docker. PostgreSQL 16, Python 3.12 and all packages stay inside the project folder, in `.local` and `.venv`. Neither is in Git.
 
 What has to be there first: Node 22 or newer, PostgreSQL 16 programs in `.local\pg\package\native` (for example from the npm package `@embedded-postgres/windows-x64`), and the Python packages (`uv sync`).
 
